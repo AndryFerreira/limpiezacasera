@@ -1,0 +1,7 @@
+User-agent: Mediapartners-Google
+Allow: /
+User-agent: Googlebot
+Allow: /
+User-agent: *
+Allow: /
+Sitemap: https://limpiezacasera.com/sitemap.xml
