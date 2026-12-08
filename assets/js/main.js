@@ -25,12 +25,14 @@
     yearEls[i].textContent = currentYear;
   }
 
-  /* ---------- Newsletter (FormSubmit AJAX, con respaldo) ----------
-     El endpoint AJAX de FormSubmit tarda ~40 s y devuelve
-     success:"false" cuando el formulario aún no está activado.
-     Por eso: timeout de 10 s, se verifica la respuesta y, si el
-     AJAX falla, se envía el formulario de forma clásica (el
-     endpoint normal sí responde en ~5 s). */
+  /* ---------- Newsletter (FormSubmit AJAX) ----------
+     Medido 8 dic 2026: el AJAX de FormSubmit SÍ funciona pero es
+     lentísimo (41 s, 44 s, 83 s) y el endpoint clásico está
+     caído (timeout/500). Por eso: solo AJAX, timeout amplio de
+     120 s, estado visible "Enviando…" y se verifica la
+     respuesta (success:"false" = error, no éxito). Sin respaldo
+     clásico: mandar al usuario a una página 500 es peor que un
+     mensaje de error con reintento. */
   function newsletterMsg(box, text, ok) {
     if (!box) return;
     box.innerHTML = "";
@@ -39,11 +41,6 @@
     p.setAttribute("role", "status");
     p.textContent = text;
     box.appendChild(p);
-  }
-
-  /* Tras el envío clásico FormSubmit vuelve a ?suscripcion=ok */
-  if (/[?&]suscripcion=ok(?:&|$)/.test(window.location.search)) {
-    newsletterMsg(document.querySelector(".newsletter-message"), "¡Gracias por suscribirte! Te avisaremos cuando publiquemos nuevo contenido.", true);
   }
 
   var newsletterForms = document.querySelectorAll(".newsletter-form");
@@ -60,9 +57,10 @@
           return;
         }
         var btn = form.querySelector('button[type="submit"]');
-        if (btn) btn.disabled = true;
+        var btnText = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "Enviando…"; }
         var controller = new AbortController();
-        var timer = setTimeout(function () { controller.abort(); }, 10000);
+        var timer = setTimeout(function () { controller.abort(); }, 120000);
         fetch("https://formsubmit.co/ajax/info@limpiezacasera.com", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -78,15 +76,8 @@
           showMsg("¡Gracias por suscribirte! Te avisaremos cuando publiquemos nuevo contenido.", true);
         }).catch(function () {
           clearTimeout(timer);
-          if (form.querySelector('input[name="_next"]') === null) {
-            var next = document.createElement("input");
-            next.type = "hidden";
-            next.name = "_next";
-            next.value = "https://limpiezacasera.com/?suscripcion=ok";
-            form.appendChild(next);
-          }
-          form.submit();
-        }).finally(function () { if (btn) btn.disabled = false; });
+          showMsg("Hubo un problema al enviar. Inténtalo de nuevo en unos minutos.", false);
+        }).finally(function () { if (btn) { btn.disabled = false; btn.textContent = btnText; } });
       });
     })(newsletterForms[n]);
   }
