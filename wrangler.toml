@@ -1,5 +1,6 @@
 name = "limpiezacasera"
 compatibility_date = "2026-12-08"
 
+# Despliegue automático por push a main (Worker conectado a GitHub).
 [assets]
 directory = "./"
