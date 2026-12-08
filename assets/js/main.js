@@ -49,7 +49,7 @@
         }
         var btn = form.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
-        fetch("https://formsubmit.co/ajax/soporte@limpiezacasera.com", {
+        fetch("https://formsubmit.co/ajax/info@limpiezacasera.com", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ email: email, _subject: "Nueva suscripción al boletín — Limpieza Casera" })
