@@ -1,0 +1,7 @@
+.git
+.wrangler
+wrangler.toml
+_redirects
+_headers
+.assetsignore
+node_modules

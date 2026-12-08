@@ -1,1 +1,2 @@
-https://www.limpiezacasera.com/* https://limpiezacasera.com/:splat 301
+# Sin reglas aqui: las _redirects de Workers solo permiten URLs relativas,
+# y el redirect www -> apex se gestiona con una Page Rule en la zona Cloudflare.
