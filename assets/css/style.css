@@ -191,6 +191,8 @@ p.lead { font-size: 1.12rem; line-height: 1.65; color: var(--ink); }
   border-radius: 8px;
   margin: 1.6em 0;
 }
+/* Sin código de anuncio el hueco queda oculto; al pegar el código de AdSense el slot deja de estar vacío y aparece solo. */
+.ad-slot:empty { display: none; }
 table { width: 100%; border-collapse: collapse; margin: 1em 0 1.4em; font-size: 0.95rem; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
 th { background: var(--green-pale); color: var(--green-dark); font-family: "Fraunces", Georgia, serif; }
