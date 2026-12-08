@@ -25,20 +25,32 @@
     yearEls[i].textContent = currentYear;
   }
 
-  /* ---------- Newsletter (FormSubmit AJAX) ---------- */
+  /* ---------- Newsletter (FormSubmit AJAX, con respaldo) ----------
+     El endpoint AJAX de FormSubmit tarda ~40 s y devuelve
+     success:"false" cuando el formulario aún no está activado.
+     Por eso: timeout de 10 s, se verifica la respuesta y, si el
+     AJAX falla, se envía el formulario de forma clásica (el
+     endpoint normal sí responde en ~5 s). */
+  function newsletterMsg(box, text, ok) {
+    if (!box) return;
+    box.innerHTML = "";
+    var p = document.createElement("p");
+    p.className = ok ? "form-success" : "form-error";
+    p.setAttribute("role", "status");
+    p.textContent = text;
+    box.appendChild(p);
+  }
+
+  /* Tras el envío clásico FormSubmit vuelve a ?suscripcion=ok */
+  if (/[?&]suscripcion=ok(?:&|$)/.test(window.location.search)) {
+    newsletterMsg(document.querySelector(".newsletter-message"), "¡Gracias por suscribirte! Te avisaremos cuando publiquemos nuevo contenido.", true);
+  }
+
   var newsletterForms = document.querySelectorAll(".newsletter-form");
   for (var n = 0; n < newsletterForms.length; n++) {
     (function (form) {
       var msgBox = form.parentElement.querySelector(".newsletter-message");
-      function showMsg(text, ok) {
-        if (!msgBox) return;
-        msgBox.innerHTML = "";
-        var box = document.createElement("p");
-        box.className = ok ? "form-success" : "form-error";
-        box.setAttribute("role", "status");
-        box.textContent = text;
-        msgBox.appendChild(box);
-      }
+      function showMsg(text, ok) { newsletterMsg(msgBox, text, ok); }
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         var emailEl = form.querySelector('input[type="email"]');
@@ -49,19 +61,32 @@
         }
         var btn = form.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 10000);
         fetch("https://formsubmit.co/ajax/info@limpiezacasera.com", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ email: email, _subject: "Nueva suscripción al boletín — Limpieza Casera" })
-        }).then(function (r) { return r.json(); })
-          .then(function () {
-            form.reset();
-            showMsg("¡Gracias por suscribirte! Te avisaremos cuando publiquemos nuevo contenido.", true);
-          })
-          .catch(function () {
-            showMsg("Hubo un problema al enviar. Inténtalo de nuevo en unos minutos.", false);
-          })
-          .finally(function () { if (btn) btn.disabled = false; });
+          body: JSON.stringify({ email: email, _subject: "Nueva suscripción al boletín — Limpieza Casera" }),
+          signal: controller.signal
+        }).then(function (r) {
+          clearTimeout(timer);
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        }).then(function (data) {
+          if (data && String(data.success) === "false") throw new Error(data.message || "formsubmit error");
+          form.reset();
+          showMsg("¡Gracias por suscribirte! Te avisaremos cuando publiquemos nuevo contenido.", true);
+        }).catch(function () {
+          clearTimeout(timer);
+          if (form.querySelector('input[name="_next"]') === null) {
+            var next = document.createElement("input");
+            next.type = "hidden";
+            next.name = "_next";
+            next.value = "https://limpiezacasera.com/?suscripcion=ok";
+            form.appendChild(next);
+          }
+          form.submit();
+        }).finally(function () { if (btn) btn.disabled = false; });
       });
     })(newsletterForms[n]);
   }
